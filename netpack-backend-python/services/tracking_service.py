@@ -1,6 +1,7 @@
 import os
 import re
 import math
+import logging
 from abc import ABC, abstractmethod
 from datetime import datetime, timedelta
 from typing import List, Dict, Any, Optional
@@ -13,6 +14,8 @@ from models.location import Country
 from models.user import User, Role
 from models.customer import Notification
 from services.trackingmore_service import trackingmore_service
+
+logger = logging.getLogger("tracking_service")
 
 
 class TrackingCheckpoint:

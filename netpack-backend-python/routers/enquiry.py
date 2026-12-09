@@ -346,8 +346,8 @@ def create_enquiry(
             sender_email = requester.user.email
         elif requester.customer and getattr(requester.customer, "email", None):
             sender_email = requester.customer.email
-        elif cust_id:
-            c_rec = db.query(Customer).filter(Customer.id == cust_id).first()
+        elif _to_int(payload.customerId, default=0):
+            c_rec = db.query(Customer).filter(Customer.id == _to_int(payload.customerId, default=0)).first()
             if c_rec and c_rec.email:
                 sender_email = c_rec.email
 

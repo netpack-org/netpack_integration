@@ -10,6 +10,7 @@ from models.enquiry import Enquiry, Box
 from models.customer import Customer, Notification
 from models.mawb import Agent, MAWB, ForwardingCompany, ForwardingService
 from models.location import Country
+from models.user import User
 from schemas.shipment import (
     BulkShipmentsFromEnquiriesRequest,
     BulkStatusChangeRequest,
