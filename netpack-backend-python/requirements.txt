@@ -8,11 +8,8 @@ passlib[bcrypt]>=1.7.4
 openpyxl>=3.1.5
 python-multipart>=0.0.9
 requests>=2.32.0
-pymysql>=1.1.0
-cryptography>=42.0.0
 psycopg2-binary>=2.9.9
 pandas>=2.2.0
 python-docx>=1.1.0
 num2words>=0.5.13
-pymysql>=1.1.0
 
