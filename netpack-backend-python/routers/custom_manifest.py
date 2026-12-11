@@ -264,6 +264,88 @@ class VirtualMAWB:
         self.dateOfArrival = None
         self.documentPath = None
 
+def _largest_remainder(total: int, weights: Dict[Any, float]) -> Dict[Any, int]:
+    """Split an integer total across keys in proportion to weights; the parts always sum to total."""
+    keys = list(weights.keys())
+    w_sum = sum(max(float(w), 0.0) for w in weights.values())
+    if total <= 0 or w_sum <= 0:
+        return {k: 0 for k in keys}
+    raw = {k: total * max(float(weights[k]), 0.0) / w_sum for k in keys}
+    out = {k: int(raw[k]) for k in keys}
+    remaining = total - sum(out.values())
+    for k in sorted(keys, key=lambda k: raw[k] - out[k], reverse=True)[:remaining]:
+        out[k] += 1
+    return out
+
+
+def _split_enquiry_items_by_shipment(enq: Any, db: Session) -> Dict[Optional[int], List[Dict[str, Any]]]:
+    """
+    Allocate every enquiry item (quantity AND declared value) across the HAWBs the enquiry
+    was broken into, following the boxes each HAWB holds.
+
+    - When box item records account for the full item quantity, they are used as-is.
+    - When box records exist but don't add up (e.g. the warehouse only marked which boxes
+      contain an item), the item's quantity is spread over those boxes.
+    - When an item isn't linked to any box, it is spread over all of the enquiry's boxes.
+
+    Quantities and values across all HAWBs always add up exactly to the original enquiry,
+    so a broken consignment is never declared twice (or under-declared) on customs papers.
+    """
+    boxes = db.query(Box).filter(Box.enquiryId == enq.id).order_by(Box.id).all()
+    enq_shipment_ids = [sid for (sid,) in db.query(Shipment.id).filter(Shipment.enquiryId == enq.id).all()]
+
+    def owner(box: Any) -> Optional[int]:
+        # Boxes never linked to a shipment belong to the single HAWB of an unbroken enquiry
+        if box.shipmentId is None and len(enq_shipment_ids) == 1:
+            return enq_shipment_ids[0]
+        return box.shipmentId
+
+    result: Dict[Optional[int], List[Dict[str, Any]]] = {}
+    for it in enq.items:
+        qty = int(it.quantity or 0) or 1
+        unit = float(it.unitPrice or 0.0)
+        total_val = float(it.totalValue or 0.0) or (qty * unit if unit > 0 else float(it.value or 0.0))
+
+        if boxes:
+            recorded = {}
+            for b in boxes:
+                q = sum(int(bi.quantity or 0) for bi in b.items if bi.enquiryItemId == it.id)
+                if q > 0:
+                    recorded[b.id] = q
+            if recorded and sum(recorded.values()) == qty:
+                box_qty = recorded
+            elif recorded:
+                box_qty = _largest_remainder(qty, recorded)
+            else:
+                box_qty = _largest_remainder(qty, {b.id: 1 for b in boxes})
+
+            ship_qty: Dict[Optional[int], int] = {}
+            for b in boxes:
+                q = box_qty.get(b.id, 0)
+                if q > 0:
+                    key = owner(b)
+                    ship_qty[key] = ship_qty.get(key, 0) + q
+        else:
+            ship_qty = {enq_shipment_ids[0] if len(enq_shipment_ids) == 1 else None: qty}
+
+        cents = _largest_remainder(int(round(total_val * 100)), ship_qty)
+        for sid, q in ship_qty.items():
+            if q <= 0:
+                continue
+            share_val = round(cents.get(sid, 0) / 100.0, 2)
+            result.setdefault(sid, []).append({
+                "id": it.id,
+                "description": it.description or "General Goods",
+                "quantity": q,
+                "unitPrice": round(share_val / q, 2) if q else 0.0,
+                "value": share_val,
+                "totalValue": share_val,
+                "weight": round(float(it.weight or 0.0) * q / qty, 2),
+                "hsCode": it.hsCode or ""
+            })
+    return result
+
+
 def _fetch_mawb_shipments(mawb_query: str, db: Session, query_type: Optional[str] = None) -> Tuple[Any, List[Dict[str, Any]]]:
     clean_q = mawb_query.strip()
 
@@ -302,6 +384,7 @@ def _fetch_mawb_shipments(mawb_query: str, db: Session, query_type: Optional[str
         ).all()
 
     formatted_shipments = []
+    item_split_cache: Dict[int, Dict[Optional[int], List[Dict[str, Any]]]] = {}
     for s in shipments:
         enq = s.enquiry
         # Destination / receiver country should ALWAYS be the receiver's destination country, not sender country
@@ -349,68 +432,22 @@ def _fetch_mawb_shipments(mawb_query: str, db: Session, query_type: Optional[str
         else:
             w = 0.0
 
-        # ─── ITEMS & PACKING LIST PER BOX ALLOCATION ──────────────────────────
+        # ─── ITEMS & PACKING LIST PER HAWB ALLOCATION ─────────────────────────
+        # Items and values are split across broken HAWBs so the parts add up to the enquiry
         enquiry_items = []
-        shipment_box_items = {}
-        for b in s_boxes:
-            for bi in b.items:
-                if bi.enquiryItem:
-                    it_id = bi.enquiryItemId
-                    if it_id not in shipment_box_items:
-                        shipment_box_items[it_id] = {
-                            "item": bi.enquiryItem,
-                            "quantity": 0
-                        }
-                    shipment_box_items[it_id]["quantity"] += int(bi.quantity or 1)
-
-        if shipment_box_items:
-            # 1. Exact box items recorded in database for these specific boxes
-            for it_id, data in shipment_box_items.items():
-                ei = data["item"]
-                it_qty = data["quantity"]
-                it_unit_price = float(ei.unitPrice or 0.0)
-                it_tot_val = round(it_qty * it_unit_price, 2) if it_unit_price > 0 else (
-                    round(float(ei.totalValue or ei.value or 0.0) * (it_qty / max(float(ei.quantity or 1), 1.0)), 2)
-                )
-                enquiry_items.append({
-                    "id": ei.id,
-                    "description": ei.description or "General Goods",
-                    "quantity": it_qty,
-                    "unitPrice": it_unit_price,
-                    "value": it_tot_val,
-                    "totalValue": it_tot_val,
-                    "weight": float(ei.weight or 0.0),
-                    "hsCode": ei.hsCode or ""
-                })
-        elif enq and enq.items:
-            # 2. Distribute parent enquiry items proportionally across the broken HAWBs
-            ratio = pcs / max(total_enq_boxes, 1)
-            for it in enq.items:
-                parent_qty = int(it.quantity or 1)
-                allocated_qty = max(1, round(parent_qty * ratio)) if parent_qty > 1 else 1
-                it_unit_price = float(it.unitPrice or 0.0)
-                it_tot_val = round(allocated_qty * it_unit_price, 2) if it_unit_price > 0 else (
-                    round(float(it.totalValue or it.value or 0.0) * ratio, 2)
-                )
-                enquiry_items.append({
-                    "id": it.id,
-                    "description": it.description or "General Goods",
-                    "quantity": allocated_qty,
-                    "unitPrice": it_unit_price,
-                    "value": it_tot_val,
-                    "totalValue": it_tot_val,
-                    "weight": round(float(it.weight or 0.0) * ratio, 2),
-                    "hsCode": it.hsCode or ""
-                })
+        if enq and enq.items:
+            if enq.id not in item_split_cache:
+                item_split_cache[enq.id] = _split_enquiry_items_by_shipment(enq, db)
+            enquiry_items = item_split_cache[enq.id].get(s.id, [])
 
         # Calculate true declared customs value for this specific broken HAWB
         items_total_val = sum([it["totalValue"] for it in enquiry_items]) if enquiry_items else 0.0
         if items_total_val > 0:
             val = items_total_val
         elif enq and enq.items:
-            ratio = pcs / max(total_enq_boxes, 1)
-            parent_val = sum([float(it.totalValue or ((it.quantity or 1) * (it.unitPrice or 0.0))) for it in enq.items])
-            val = round(parent_val * ratio, 2)
+            # Items exist but none of them (or no priced ones) are in this HAWB's share:
+            # never borrow value that is already declared on a sibling HAWB
+            val = 0.0
         else:
             ratio = pcs / max(total_enq_boxes, 1)
             parent_est = float(enq.estimatedRate or 100.0) if (enq and enq.currency == 'USD') else 100.0
