@@ -1,0 +1,86 @@
+# ─── Environment & Secrets ──────────────────────────────────────────────────
+.env
+.env.local
+.env.production
+.env.*.local
+*.env
+
+# ─── Python ─────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+venv/
+env/
+.venv/
+.Python
+pip-log.txt
+pip-delete-this-directory.txt
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+htmlcov/
+.coverage
+*.cover
+*.log
+
+# ─── Node / Frontend ─────────────────────────────────────────────────────────
+node_modules/
+dist/
+*.local
+
+# ─── Vite / Build Artifacts ─────────────────────────────────────────────────
+react-netpack-admin-main/react-netpack-admin-main/dist/
+react-netpack-admin-main/react-netpack-admin-main/node_modules/
+
+# ─── Zip & Archive Files ─────────────────────────────────────────────────────
+*.zip
+*.tar.gz
+*.tgz
+android/*/gen/
+android/*/obj/
+android/*/bin/
+android/*/*.zip
+android/*/*.apk
+android/*/*.aab
+android/*/aab_temp/
+android/tools/*.jar
+build-aab/
+
+# ─── Uploads / User Files ────────────────────────────────────────────────────
+netpack-backend-python/uploads/
+uploads/
+
+# ─── Database Files ──────────────────────────────────────────────────────────
+*.db
+*.sqlite
+*.sqlite3
+*.pre_migration_backup
+*.sql
+*backup*.json
+backups/
+netpack-backend-python/backups/
+netpack-backend-python/full_production_backup_latest.json
+
+# ─── IDE & OS ────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ─── Railway / Docker Logs ───────────────────────────────────────────────────
+*.log
+logs/
+
+# Repair-script reports (contain customer names)
+netpack-backend-python/scripts/repair_staff_customer_links_*.csv
+netpack-backend-python/scripts/cleanup_empty_hawbs_*.csv

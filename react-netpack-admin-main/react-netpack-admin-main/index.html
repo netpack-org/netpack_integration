@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="/images/favicon.svg"
+      media="(prefers-color-scheme: light)"
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="/images/favicon_light.svg"
+      media="(prefers-color-scheme: dark)"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      href="/images/favicon.png"
+      media="(prefers-color-scheme: light)"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      href="/images/favicon_light.png"
+      media="(prefers-color-scheme: dark)"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#0D1B2A" />
+
+    <!-- Rider PWA (/pickup-pwa): installable app manifest + iOS home-screen tags -->
+    <script>
+      (function () {
+        if (location.pathname.indexOf('/pickup-pwa') !== 0) return
+        var head = document.head
+        function add(tag, attrs) {
+          var el = document.createElement(tag)
+          for (var k in attrs) el.setAttribute(k, attrs[k])
+          head.appendChild(el)
+        }
+        add('link', { rel: 'manifest', href: '/rider.webmanifest' })
+        add('link', { rel: 'apple-touch-icon', href: '/images/netpack-rider-icon-192.png' })
+        add('meta', { name: 'apple-mobile-web-app-capable', content: 'yes' })
+        add('meta', { name: 'mobile-web-app-capable', content: 'yes' })
+        add('meta', { name: 'apple-mobile-web-app-title', content: 'NetPack Rider' })
+        add('meta', { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' })
+        document.title = 'NetPack Rider'
+        // Android/Chrome install prompt can fire before React loads: keep it for the app
+        window.addEventListener('beforeinstallprompt', function (e) {
+          e.preventDefault()
+          window.__npInstallPrompt = e
+          window.dispatchEvent(new Event('np-installable'))
+        })
+      })()
+    </script>
+
+    <!-- Primary Meta Tags -->
+    <title>Netpack Admin</title>
+    <meta name="title" content="Netpack Admin" />
+    <meta
+      name="description"
+      content="Admin Dashboard UI built with Shadcn and Vite."
+    />
+
+    <!-- Open Graph Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://shadcn-admin.netlify.app" />
+    <meta property="og:title" content="Netpack Admin" />
+    <meta
+      property="og:description"
+      content="Admin Dashboard UI built with Shadcn and Vite."
+    />
+    <meta
+      property="og:image"
+      content="https://shadcn-admin.netlify.app/images/shadcn-admin.png"
+    />
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta property="twitter:url" content="https://shadcn-admin.netlify.app" />
+    <meta property="twitter:title" content="Netpack Admin" />
+    <meta
+      property="twitter:description"
+      content="Admin Dashboard UI built with Shadcn and Vite."
+    />
+    <meta
+      property="twitter:image"
+      content="https://shadcn-admin.netlify.app/images/shadcn-admin.png"
+    />
+
+    <!-- font family -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Manrope:wght@200..800&display=swap"
+      rel="stylesheet"
+    />
+
+  </head>
+
+  <body class="group/body">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

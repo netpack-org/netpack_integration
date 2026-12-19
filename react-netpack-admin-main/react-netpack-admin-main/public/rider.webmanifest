@@ -1,0 +1,33 @@
+{
+  "id": "/pickup-pwa",
+  "name": "NetPack Rider",
+  "short_name": "NetPack Rider",
+  "description": "Pickup dispatch app for NetPack Logistic riders",
+  "start_url": "/pickup-pwa?source=pwa",
+  "scope": "/pickup-pwa",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0D1B2A",
+  "theme_color": "#0D1B2A",
+  "categories": ["business", "productivity"],
+  "icons": [
+    {
+      "src": "/images/netpack-rider-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/images/netpack-rider-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/images/netpack-rider-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
